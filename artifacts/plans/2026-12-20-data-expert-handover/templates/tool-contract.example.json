@@ -1,0 +1,68 @@
+{
+  "name": "collect_dataset",
+  "version": "1.0.0",
+  "kind": "tool",
+  "description": "지정한 데이터셋을 기간·조건으로 사내 DB에서 조회해 가공한 뒤 run_dir에 파일로 저장한다. 데이터 선정이 끝난 뒤 쓴다. 결과로 파일 경로와 요약(행 수, 컬럼, 결측 비율)을 돌려준다.",
+  "description_file": "packages/<data-prep>/agent_tools/collect_dataset/description.md",
+  "runtime": {
+    "package": "packages/<data-prep>",
+    "entry": "agent_tools.collect_dataset.entry"
+  },
+  "input_schema": {
+    "type": "object",
+    "required": ["dataset", "period", "run_dir"],
+    "additionalProperties": false,
+    "properties": {
+      "dataset": { "type": "string", "description": "list_datasets가 돌려준 이름" },
+      "period": {
+        "type": "object",
+        "required": ["start", "end"],
+        "properties": { "start": { "type": "string", "format": "date" }, "end": { "type": "string", "format": "date" } }
+      },
+      "filters": { "type": "object", "additionalProperties": { "type": ["string", "number", "array"] } },
+      "run_dir": { "type": "string" }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": ["ok"],
+    "oneOf": [
+      {
+        "properties": {
+          "ok": { "const": true },
+          "path": { "type": "string" },
+          "summary": {
+            "type": "object",
+            "required": ["rows", "columns"],
+            "properties": {
+              "rows": { "type": "integer" },
+              "columns": { "type": "array", "items": { "type": "string" } },
+              "null_ratio": { "type": "object", "additionalProperties": { "type": "number" } }
+            }
+          }
+        },
+        "required": ["ok", "path", "summary"]
+      },
+      {
+        "properties": {
+          "ok": { "const": false },
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+          }
+        },
+        "required": ["ok", "error"]
+      }
+    ]
+  },
+  "permissions": {
+    "db": "read",
+    "network": "internal",
+    "fs_write": ["<WORK_DIR>/"],
+    "env": ["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER_RO", "DB_PASSWORD_RO", "WORK_DIR", "EGRESS_GUARD", "INTERNAL_HOSTS"]
+  },
+  "limits": { "timeout_s": 600, "max_retries": 1 },
+  "owner_package": "packages/<data-prep>",
+  "owners": ["@<dev-prep>", "@<lead>"]
+}

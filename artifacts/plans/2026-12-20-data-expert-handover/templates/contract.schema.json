@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/contract.schema.json",
+  "title": "Agent / Tool Contract",
+  "description": "모든 에이전트·도구가 갖추는 공통 계약서 형식. 레지스트리가 이 형식으로 검사한다. ($id는 식별용 문자열이며 네트워크로 가져오지 않는다.)",
+  "type": "object",
+  "required": ["name", "version", "kind", "description", "input_schema", "output_schema", "permissions", "limits", "owner_package", "owners"],
+  "additionalProperties": false,
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{1,63}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "kind": { "enum": ["tool", "agent"] },
+    "description": { "type": "string", "minLength": 20, "description": "무엇을 하고 언제 쓰는지. 고르는 쪽(오케스트레이터·에이전트)이 읽는다." },
+    "input_schema": { "type": "object", "description": "JSON Schema" },
+    "output_schema": { "type": "object", "description": "JSON Schema" },
+    "tools": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+    "prompt": { "type": "string", "description": "agent의 프롬프트 파일 경로 (레포 루트 기준)" },
+    "description_file": { "type": "string", "description": "tool의 상세 설명문 경로 (선택)" },
+    "knowledge": { "type": "array", "items": { "type": "string" } },
+    "runtime": {
+      "type": "object",
+      "required": ["package", "entry"],
+      "additionalProperties": false,
+      "properties": {
+        "package": { "type": "string", "description": "레포 경로. 이 레포의 실행 환경으로 실행한다" },
+        "entry": { "type": "string", "description": "python -m 으로 실행할 모듈" }
+      }
+    },
+    "permissions": {
+      "type": "object",
+      "required": ["db", "network"],
+      "additionalProperties": false,
+      "properties": {
+        "db": { "enum": ["none", "read", "write"] },
+        "network": { "enum": ["none", "internal"] },
+        "fs_read": { "type": "array", "items": { "type": "string" } },
+        "fs_write": { "type": "array", "items": { "type": "string" } },
+        "env": { "type": "array", "items": { "type": "string" }, "description": "넘겨줄 환경 변수 이름 허용 목록" }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "required": ["timeout_s"],
+      "additionalProperties": false,
+      "properties": {
+        "timeout_s": { "type": "number", "exclusiveMinimum": 0 },
+        "max_retries": { "type": "integer", "minimum": 0, "default": 0 },
+        "max_steps": { "type": "integer", "minimum": 1 },
+        "max_tokens": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "owner_package": { "type": "string" },
+    "owners": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+  },
+  "allOf": [
+    { "if": { "properties": { "kind": { "const": "agent" } } },
+      "then": { "required": ["tools", "prompt"] } },
+    { "if": { "properties": { "kind": { "const": "tool" } } },
+      "then": { "required": ["runtime"] } }
+  ]
+}

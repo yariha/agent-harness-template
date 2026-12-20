@@ -1,0 +1,36 @@
+{
+  "name": "data-expert",
+  "version": "0.1.0",
+  "kind": "agent",
+  "description": "요청자가 Track B를 지정한 문제를 맡는다. 문제 상황을 파악하고, 사내 DB에서 필요한 데이터를 골라 수집·가공하고, 품질을 점검한 뒤 회귀 모델을 만들어 영향이 큰 변수와 추천 조치를 낸다. 분석 리포트 파일을 함께 돌려준다.",
+  "prompt": "agent/subagents/data-expert/prompt.md",
+  "tools": ["list_datasets", "describe_dataset", "collect_dataset", "check_quality", "fit_regression", "make_report"],
+  "knowledge": ["knowledge/expert/data-expert", "knowledge/domain", "knowledge/data"],
+  "input_schema": {
+    "type": "object",
+    "required": ["problem_id", "problem", "run_dir"],
+    "properties": {
+      "problem_id": { "type": "string" },
+      "problem": { "type": "string", "minLength": 1 },
+      "context": {
+        "type": "object",
+        "properties": {
+          "goal": { "type": "string" },
+          "constraints": { "type": "array", "items": { "type": "string" } },
+          "scope": { "type": "string" }
+        }
+      },
+      "run_dir": { "type": "string" }
+    }
+  },
+  "output_schema": { "$ref": "contracts/result-envelope.schema.json" },
+  "permissions": {
+    "db": "read",
+    "network": "internal",
+    "fs_read": ["knowledge/", "<WORK_DIR>/"],
+    "fs_write": ["<WORK_DIR>/"]
+  },
+  "limits": { "timeout_s": 1800, "max_retries": 0, "max_steps": 40, "max_tokens": 200000 },
+  "owner_package": "agent/subagents/data-expert",
+  "owners": ["@<lead>", "@<dev-prep>", "@<dev-analysis>"]
+}

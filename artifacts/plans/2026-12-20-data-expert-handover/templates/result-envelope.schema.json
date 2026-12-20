@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/result-envelope.schema.json",
+  "title": "Result Envelope",
+  "description": "Track A/B 공통 결과 겉모양. detail만 Track별로 다르다.",
+  "type": "object",
+  "required": ["problem_id", "track", "status", "summary", "proposals", "evidence", "detail"],
+  "properties": {
+    "problem_id": { "type": "string" },
+    "track": { "enum": ["A", "B"] },
+    "status": { "enum": ["ok", "partial", "error"] },
+    "summary": { "type": "string" },
+    "cause": { "type": "string" },
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title", "detail"],
+        "properties": {
+          "title": { "type": "string" },
+          "detail": { "type": "string" },
+          "expected_effect": { "type": "string" }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "ref"],
+        "properties": {
+          "kind": { "enum": ["rule", "data", "model", "knowledge"] },
+          "ref": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "sources": {
+      "type": "object",
+      "properties": {
+        "data": { "type": "array", "items": { "type": "string" } },
+        "rules": { "type": "array", "items": { "type": "string" } },
+        "knowledge": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "path"],
+        "properties": {
+          "kind": { "enum": ["report", "data", "figure", "other"] },
+          "path": { "type": "string" },
+          "title": { "type": "string" }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+    },
+    "trace_id": { "type": "string" },
+    "change": { "type": "string" },
+    "detail": { "type": "object" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "track": { "const": "A" } } },
+      "then": { "properties": { "detail": { "$ref": "#/$defs/detail_a" } } }
+    },
+    {
+      "if": { "properties": { "track": { "const": "B" } } },
+      "then": { "properties": { "detail": { "$ref": "#/$defs/detail_b" } } }
+    }
+  ],
+  "$defs": {
+    "detail_a": {
+      "type": "object",
+      "required": ["hypotheses", "parameter_changes"],
+      "properties": {
+        "hypotheses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["statement"],
+            "properties": {
+              "statement": { "type": "string" },
+              "rules": { "type": "array", "items": { "type": "string" } },
+              "confidence": { "enum": ["high", "medium", "low"] }
+            }
+          }
+        },
+        "parameter_changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["module", "parameter", "proposed", "reason"],
+            "properties": {
+              "module": { "type": "string" },
+              "parameter": { "type": "string" },
+              "current": {},
+              "proposed": {},
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "detail_b": {
+      "type": "object",
+      "required": ["drivers", "actions", "r2"],
+      "properties": {
+        "drivers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["variable", "effect"],
+            "properties": {
+              "variable": { "type": "string" },
+              "effect": { "type": "number" },
+              "unit": { "type": "string" },
+              "direction": { "enum": ["+", "-"] }
+            }
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["action"],
+            "properties": {
+              "variable": { "type": "string" },
+              "action": { "type": "string" },
+              "expected_effect": { "type": "string" }
+            }
+          }
+        },
+        "r2": {
+          "type": "object",
+          "required": ["before", "after"],
+          "properties": {
+            "before": { "type": ["number", "null"] },
+            "after": { "type": "number" },
+            "note": { "type": "string" }
+          }
+        },
+        "model": {
+          "type": "object",
+          "properties": {
+            "type": { "type": "string" },
+            "features": { "type": "array", "items": { "type": "string" } },
+            "n_rows": { "type": "integer" },
+            "dataset": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}
